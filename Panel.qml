@@ -1974,55 +1974,50 @@ Panel {
                           // either. That gesture is an order, and
                           // Model.homeCityAfterChoice does not take a position.
                           //
-                          // Accent while this row is the one the header names,
-                          // so the list and the header agree. Clicking it then
-                          // releases an override. A row that could be here
-                          // shows the word on hover, and clicking names it.
-                          // While the word is only stating the default it does
-                          // not take the click, so the name stays a drag.
+                          // Accent while this row is the one the header names.
+                          // A row that could be here shows the word on hover,
+                          // and clicking names it. Clicking the city that is
+                          // already here does nothing.
                           //
-                          // The hit target is an Item, not the Text. A
-                          // TapHandler on a Text lets the press through to the
-                          // drag handle underneath; on an Item it stops.
-                          // tests/qml/tst_here.qml is that measurement.
-                          Item {
+                          // The MouseArea fills this Text, which is the thing
+                          // on screen. A handler on a wrapper around it misses
+                          // the letters when the wrapper is given no width,
+                          // and the click falls through to the row.
+                          Text {
+                            id: hereGlyph
                             readonly property bool isHome: Model.rowIsHome(
                               row.modelData.label, row.modelData.id, root.homeCity, root.localZone)
                             // null: this click would not change where here is.
-                            // "" is a real choice, the release back to the zone's city.
+                            // "" is a real choice, naming the zone's own city.
                             readonly property var choice: Model.homeCityAfterChoice(
                               row.modelData.label, row.modelData.id, root.homeCity, root.localZone)
 
                             Layout.alignment: Qt.AlignBaseline
-                            baselineOffset: hereGlyph.baselineOffset
+                            text: "here"
                             // Kept in the line for every same-zone row, and
                             // only faded. Reserving the width means hovering
                             // never nudges the temperature along — the same
                             // reason the remove cross keeps its corner when
                             // it is not drawn.
                             visible: row.sameZone
-                            implicitWidth: hereGlyph.implicitWidth
-                            implicitHeight: hereGlyph.implicitHeight
                             opacity: isHome || rowHover.hovered || hereHover.hovered ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: 120 } }
-
-                            Text {
-                              id: hereGlyph
-                              text: "here"
-                              color: parent.isHome ? Color.accent
-                                   : (hereHover.hovered ? root.foreground : root.fainter)
-                              font.family: root.fontFamily
-                              font.pixelSize: Style.font.caption
-                            }
+                            color: isHome ? Color.accent
+                                 : (hereHover.hovered ? root.foreground : root.fainter)
+                            font.family: root.fontFamily
+                            font.pixelSize: Style.font.caption
 
                             HoverHandler {
                               id: hereHover
-                              enabled: parent.choice !== null
+                              enabled: hereGlyph.choice !== null
                               cursorShape: Qt.PointingHandCursor
                             }
-                            TapHandler {
-                              enabled: parent.choice !== null
-                              onTapped: root.chooseHomeCity(parent.choice)
+                            MouseArea {
+                              anchors.fill: parent
+                              enabled: hereGlyph.choice !== null
+                              preventStealing: true
+                              cursorShape: Qt.PointingHandCursor
+                              onClicked: root.chooseHomeCity(hereGlyph.choice)
                             }
                           }
 

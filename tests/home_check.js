@@ -53,10 +53,10 @@ t("another zone is never home, even named as such",
 // Not home yet: the click names it.
 t("choosing Nashville names Nashville",
   M.homeCityAfterChoice("Nashville", CHI, "", CHI), "Nashville");
-// Already an override: the click releases it, back to the zone's city.
-t("choosing the current override releases it",
-  M.homeCityAfterChoice("Nashville", CHI, "Nashville", CHI), "");
-// Already the default: nothing to release, so the click is not a choice.
+// Already home: the click must not undo it. A second press is how someone
+// retries a control that looked dead, and reversing the city would punish that.
+t("choosing the current override leaves it",
+  M.homeCityAfterChoice("Nashville", CHI, "Nashville", CHI), null);
 t("choosing the default home changes nothing",
   M.homeCityAfterChoice("Chicago", CHI, "", CHI), null);
 // Chicago, while Nashville is home, is the way back. It stores a blank.

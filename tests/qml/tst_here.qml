@@ -87,4 +87,34 @@ Item {
       compare(root.grabPresses, 1, "and its corner still drags")
     }
   }
+
+  // The word the reader sees is a Text. The click has to land on that Text.
+  // A handler on a zero-width wrapper around it misses the letters, the press
+  // falls through to the row, and nothing about home changes.
+  Text {
+    id: word
+    x: 80
+    y: 20
+    text: "here"
+    property string stored: ""
+
+    MouseArea {
+      anchors.fill: parent
+      preventStealing: true
+      onClicked: word.stored = "Nashville"
+    }
+  }
+
+  TestCase {
+    name: "HereWordTakesTheClick"
+    when: windowShown
+
+    function test_clicking_the_letters_stores_the_city() {
+      word.stored = ""
+      root.reset()
+      mouseClick(word, word.width / 2, word.height / 2)
+      compare(word.stored, "Nashville", "the click writes the city")
+      compare(root.grabPresses, 0, "and the row drag does not take it")
+    }
+  }
 }

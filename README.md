@@ -1137,11 +1137,11 @@ order, and an order people change for other reasons; the decision takes a
 city, never a position.
 
 The row that currently is here keeps the word, in the accent, so the list and
-the header agree. Clicking it again releases an override and the header
-returns to the zone's own city. Choosing that city itself stores nothing:
-`homeCity` stays blank, which is the same answer, rather than a second way of
-writing it. The word stays visible either way, and while it is only stating
-the default it does not take the click, so the name stays a drag.
+the header agree. Clicking it again does nothing. Choosing the zone's own
+city stores nothing: `homeCity` stays blank, which is the same answer, rather
+than a second way of writing it. The word stays visible either way, and while
+it is only stating the default it does not take the click, so the name stays
+a drag.
 
 Nothing about this moves the row. Home is the caption and the pin, not a slot
 in the list. Removing the row leaves the name where it is: the city you are
