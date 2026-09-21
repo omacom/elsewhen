@@ -1118,8 +1118,34 @@ from the same `date` probe the rows use - one extra `LOCAL|<zone>` line, from
 additional process and follows a time-zone change on the next refresh.
 
 The city name is the zone's last segment, and the tz database names zones
-after a *representative* city: someone in Boca Raton would read "here in New
-York". Set `homeCity` to override it.
+after a *representative* city: someone in Nashville reads "here in Chicago",
+because both keep `America/Chicago`. `homeCity` overrides that name. Blank
+means the zone's own city.
+
+A city the list is already tracking can take the name, and only a city that
+keeps your clock can. Hover such a row and the word "here" shows beside the
+city name, the same place the temperature sits and for the same reason: the
+reading is the control. Click it and the header, the sky tint, and the
+globe's home pin follow that city's name. The geocoder places the pin from
+the label, so Nashville and Chicago share a zone and still sit in different
+places.
+
+A city in another zone has no such control. The header prints the machine's
+time beside the name, so "here in London" on a Chicago clock would be a lie.
+Dragging a row to the top does not do it either. The top of the list is an
+order, and an order people change for other reasons; the decision takes a
+city, never a position.
+
+The row that currently is here keeps the word, in the accent, so the list and
+the header agree. Clicking it again releases an override and the header
+returns to the zone's own city. Choosing that city itself stores nothing:
+`homeCity` stays blank, which is the same answer, rather than a second way of
+writing it. The word stays visible either way, and while it is only stating
+the default it does not take the click, so the name stays a drag.
+
+Nothing about this moves the row. Home is the caption and the pin, not a slot
+in the list. Removing the row leaves the name where it is: the city you are
+in was never one of the cities you are watching.
 
 ## Two offsets, one line
 
@@ -1253,7 +1279,7 @@ Inline on the widget's `shell.json` entry:
 | `hour24` | `true` or `false`; blank (the default) follows the system's time format. Click any row's time to flip it |
 | `offsetMode` | `home` for the offset from you (default), `utc` for the absolute one |
 | `units`  | `F` or `C`; blank (the default) follows the system's measurement units. Click any temperature to flip it |
-| `homeCity` | your city for the header (blank = from the system zone) |
+| `homeCity` | your city for the header (blank = from the system zone). Click "here" on a row that shares your zone |
 | `smoothMotion` | drop labels and detail while the globe moves (default true) |
 | `skyTint` | `true` to colour cities by their sky (default off, shelved)     |
 | `showCurrency` | `true` to show local currency value in USD (default off) |
@@ -1269,6 +1295,7 @@ omarchy-shell omacom.elsewhen toggle
 omarchy-shell omacom.elsewhen times                            # JSON, one entry per row
 omarchy-shell omacom.elsewhen add America/New_York Miami
 omarchy-shell omacom.elsewhen remove America/New_York
+omarchy-shell omacom.elsewhen setHome Nashville          # a tracked city on your zone, or "" to release
 omarchy-shell omacom.elsewhen refresh                          # re-probe offsets
 ```
 

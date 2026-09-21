@@ -323,6 +323,56 @@ function labelForZoneId(id) {
   return String(id || "").split("/").pop().replace(/_/g, " ")
 }
 
+// ------------------------------------------------------------ where here is
+//
+// The header names a city, then prints the machine's own time beside it.
+// Those two have to be the same place. The tz database gives each zone one
+// representative city, so the name that falls out of the zone id is Chicago
+// for anyone who keeps America/Chicago, Nashville included. homeCity is the
+// override, and a blank one means "use the zone's own city".
+
+// A row can stand for "here" only when it keeps the machine's clock. Naming
+// London on a Chicago machine would put London's name on Chicago's time.
+function sharesHomeZone(zoneId, localZone) {
+  var zone = String(zoneId || "")
+  var local = String(localZone || "")
+  return zone !== "" && local !== "" && zone === local
+}
+
+// What homeCity should store for this city. null when it cannot be home.
+// "" when the city is the zone's own representative, so the override is
+// dropped rather than stored as a second spelling of the default.
+function homeCityFor(label, zoneId, localZone) {
+  if (!sharesHomeZone(zoneId, localZone)) return null
+  var name = String(label || "").trim()
+  if (name === "") return null
+  return name === labelForZoneId(localZone) ? "" : name
+}
+
+// Whether the header is already naming this row. A blank homeCity means the
+// zone's own city, so a Chicago row is home even though nothing was stored.
+function rowIsHome(label, zoneId, homeCity, localZone) {
+  if (!sharesHomeZone(zoneId, localZone)) return false
+  var name = String(label || "").trim()
+  var chosen = String(homeCity || "").trim()
+  if (chosen === "") return name === labelForZoneId(localZone)
+  return name === chosen
+}
+
+// The click. Choosing a same-zone city that is not home names it. Choosing
+// the city that is already home releases an override, and does nothing when
+// that city is already the default — there is nothing to release.
+//
+// Position is not an input. Dragging a row to the top of the list is an
+// order, and orders get changed for other reasons, so it must not decide
+// where you are.
+function homeCityAfterChoice(label, zoneId, homeCity, localZone) {
+  var next = homeCityFor(label, zoneId, localZone)
+  if (next === null) return null
+  if (!rowIsHome(label, zoneId, homeCity, localZone)) return next
+  return String(homeCity || "").trim() === "" ? null : ""
+}
+
 // [{label, id}] -> "Los Angeles|America/Los_Angeles, Paris|Europe/Paris"
 function serializeZones(zones) {
   var parts = []

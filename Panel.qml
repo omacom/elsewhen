@@ -461,8 +461,9 @@ Panel {
 
   readonly property var clockRows: Model.rows(zones, probe, effectiveMs, localOffsetMinutes, hour24)
   // Where "here" is. Derived from the system zone, which names a
-  // representative city - so a user in Boca Raton would read "New York".
-  // `homeCity` overrides it for exactly that case.
+  // representative city - so a user in Nashville would read "Chicago".
+  // `homeCity` overrides it. A row on the same zone can set it; see the
+  // "here" mark on the row, and Model.homeCityAfterChoice for the rules.
   readonly property string homeCity: {
     var override = String(setting("homeCity", "")).trim()
     if (override !== "") return override
@@ -647,6 +648,16 @@ Panel {
   // Offsets do not change, so this skips the re-probe that setZones does.
   function toggleWork(index) {
     persistSettings({ zones: Model.serializeZones(Model.toggleWorkAt(zones, index)) })
+  }
+
+  // The header, the sky tint and the globe's home pin all read homeCity.
+  // The geocoder places that pin from the label, so a new name needs a new
+  // fetch even though the zone did not change. "" returns to the zone's own
+  // city; Model.homeCityFor decides when that is the value to store.
+  function chooseHomeCity(value) {
+    if (value === null || value === undefined) return
+    persistSettings({ homeCity: value })
+    refreshFacts()
   }
 
   // The label matters as much as the zone. Half a dozen cities share
@@ -1113,6 +1124,27 @@ Panel {
       return Model.serializeZones(root.zones)
     }
     function remove(zone: string): string { root.removeCity(zone); return Model.serializeZones(root.zones) }
+
+    // Name "here" after a city the list is already tracking, and only when
+    // that city keeps this machine's clock. An empty label releases the
+    // override. A city in another zone, or one the list does not have, is
+    // refused: the header would otherwise claim a place the clock is not in.
+    function setHome(label: string): string {
+      var name = String(label || "").trim()
+      if (name === "" || name === Model.labelForZoneId(root.localZone)) {
+        root.chooseHomeCity("")
+        return ""
+      }
+      var list = root.zones || []
+      for (var i = 0; i < list.length; i++) {
+        if (String(list[i].label).trim() !== name) continue
+        var stored = Model.homeCityFor(list[i].label, list[i].id, root.localZone)
+        if (stored === null) continue
+        root.chooseHomeCity(stored)
+        return stored
+      }
+      return "no"
+    }
   }
 
   BarIconButton {
@@ -1594,6 +1626,12 @@ Panel {
                       // panel with no way back.
                       readonly property bool removable: root.clockRows.length > 1
 
+                      // Only a city on this machine's clock can be "here".
+                      // The header prints local time beside the name, so a
+                      // row in another zone has nothing to claim.
+                      readonly property bool sameZone:
+                        Model.sharesHomeZone(modelData.id, root.localZone)
+
                       // Anything you click on this row that is not an arrow or the
                       // moon puts the chip away. A tooltip that can only be
                       // dismissed by hitting the same few pixels that opened it is a
@@ -1923,6 +1961,69 @@ Panel {
                             font.pixelSize: Style.font.subtitle
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
+                          }
+
+                          // The city name is what "here" qualifies, so the
+                          // word sits with the name. Same idea as the
+                          // temperature beside it: the reading is the control.
+                          //
+                          // Only a row on this machine's zone carries it.
+                          // London never does — the time on the right is the
+                          // machine's time, and the two have to be the same
+                          // place. Dragging the row to the top does not
+                          // either. That gesture is an order, and
+                          // Model.homeCityAfterChoice does not take a position.
+                          //
+                          // Accent while this row is the one the header names,
+                          // so the list and the header agree. Clicking it then
+                          // releases an override. A row that could be here
+                          // shows the word on hover, and clicking names it.
+                          // While the word is only stating the default it does
+                          // not take the click, so the name stays a drag.
+                          //
+                          // The hit target is an Item, not the Text. A
+                          // TapHandler on a Text lets the press through to the
+                          // drag handle underneath; on an Item it stops.
+                          // tests/qml/tst_here.qml is that measurement.
+                          Item {
+                            readonly property bool isHome: Model.rowIsHome(
+                              row.modelData.label, row.modelData.id, root.homeCity, root.localZone)
+                            // null: this click would not change where here is.
+                            // "" is a real choice, the release back to the zone's city.
+                            readonly property var choice: Model.homeCityAfterChoice(
+                              row.modelData.label, row.modelData.id, root.homeCity, root.localZone)
+
+                            Layout.alignment: Qt.AlignBaseline
+                            baselineOffset: hereGlyph.baselineOffset
+                            // Kept in the line for every same-zone row, and
+                            // only faded. Reserving the width means hovering
+                            // never nudges the temperature along — the same
+                            // reason the remove cross keeps its corner when
+                            // it is not drawn.
+                            visible: row.sameZone
+                            implicitWidth: hereGlyph.implicitWidth
+                            implicitHeight: hereGlyph.implicitHeight
+                            opacity: isHome || rowHover.hovered || hereHover.hovered ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: 120 } }
+
+                            Text {
+                              id: hereGlyph
+                              text: "here"
+                              color: parent.isHome ? Color.accent
+                                   : (hereHover.hovered ? root.foreground : root.fainter)
+                              font.family: root.fontFamily
+                              font.pixelSize: Style.font.caption
+                            }
+
+                            HoverHandler {
+                              id: hereHover
+                              enabled: parent.choice !== null
+                              cursorShape: Qt.PointingHandCursor
+                            }
+                            TapHandler {
+                              enabled: parent.choice !== null
+                              onTapped: root.chooseHomeCity(parent.choice)
+                            }
                           }
 
                           // Click to swap every row between C and F. The same
