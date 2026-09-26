@@ -1119,7 +1119,7 @@ Panel {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: ""
+    text: "󰇧"
     // Leaned over like the real thing, same obliquity as the panel globe.
     textRotation: Solar.AXIAL_TILT
     tooltipText: "World clock"
